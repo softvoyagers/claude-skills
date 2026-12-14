@@ -9,7 +9,7 @@
     {
       "name": "softvoyagers-skills",
       "description": "Multi-agent feature discovery with a self-correcting research loop, plus humanizer and java-decompilation utility skills",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "source": "./"
     }
   ]

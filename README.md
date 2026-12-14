@@ -22,7 +22,7 @@ Auto-triggers from your request — e.g. "what should we build next?" pulls in `
 | Skill | Description |
 |-------|-------------|
 | `java-decompilation` | Decompile compiled Java (`.class` files / jars) to readable `.java` source with Vineflower (CFR cross-check), then analyze and save it into a repo |
-| `humanizer` | Remove signs of AI-generated writing from text — em dashes, rule of three, AI vocabulary, promotional language, and 30+ other patterns — based on Wikipedia's "Signs of AI writing" guide |
+| `humanizer` | Remove signs of AI-generated writing from text in any language (em dashes, rule of three, AI vocabulary, promotional language, calques and 30+ other patterns), with an independent rewrite from a different model; based on Wikipedia's "Signs of AI writing" guide |
 
 ## How It Works
 
