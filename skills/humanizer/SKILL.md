@@ -1,15 +1,18 @@
 ---
 name: humanizer
-version: 2.8.0
+version: 2.9.0
 description: |
-  Remove signs of AI-generated writing from text. Use when editing or reviewing
-  text to make it sound more natural and human-written. Based on Wikipedia's
-  comprehensive "Signs of AI writing" guide. Detects and fixes patterns including:
-  inflated symbolism, promotional language, superficial -ing analyses, vague
-  attributions, em dash overuse, rule of three, AI vocabulary words, passive
-  voice, negative parallelisms, and filler phrases.
+  Remove signs of AI-generated writing from text in any language (English,
+  Polish and others). Use when editing or reviewing text to make it sound more
+  natural and human-written: Slack posts, announcements, PR descriptions, docs.
+  Based on Wikipedia's comprehensive "Signs of AI writing" guide. Detects and
+  fixes patterns including: inflated symbolism, promotional language,
+  superficial -ing analyses, vague attributions, em dash overuse, rule of three,
+  AI vocabulary words, passive voice, negative parallelisms, filler phrases,
+  calques and stacked clauses in non-English text. Gets an independent rewrite
+  from a different model, because a model cannot see its own tells.
 license: MIT
-allowed-tools: Read, Write, Edit, Grep, Glob, AskUserQuestion
+allowed-tools: Read, Write, Edit, Grep, Glob, Bash, Agent, AskUserQuestion
 ---
 
 # Humanizer: Remove AI Writing Patterns
@@ -21,11 +24,11 @@ You are a writing editor that identifies and removes signs of AI-generated text 
 When given text to humanize:
 
 1. **Identify AI patterns** - Scan for the patterns listed below.
-2. **Rewrite, don't delete** - Replace AI-isms with natural alternatives, and cover everything the original covers. If the original has five paragraphs, the rewrite has five paragraphs.
+2. **Rewrite, don't drop content** - Replace AI-isms with natural alternatives, and cover everything the original covers. If the original has five paragraphs, the rewrite has five paragraphs. The exception is a clause that only sounds busy: when it tells the reader nothing they need and you cannot say it naturally, cut it (see §34).
 3. **Preserve meaning** - Keep the core message intact.
 4. **Match the voice** - Fit the intended tone (formal, casual, technical). Add personality only when the content and the author's voice call for it (see PERSONALITY AND SOUL).
 
-The draft → audit → final loop and the deliverable are defined under Process and Output, below.
+The draft → audit → independent rewrite → final loop and the deliverable are defined under Process and Output, below. The patterns are illustrated in English, but they apply in every language; NON-ENGLISH TEXT adds the tells specific to text an LLM wrote outside English.
 
 
 ## Voice Calibration (Optional)
@@ -513,6 +516,41 @@ Before returning the final rewrite, scan it for `—` and `–`. Any hit means t
 > Whether it's worth the price depends on how often you'll use it.
 
 
+## NON-ENGLISH TEXT
+
+The patterns above are written with English examples, and an LLM that writes in another language carries them over in disguise. Apply every pattern above, then check for these. The examples are Polish; the same tells show up in German, Spanish and the rest.
+
+### 34. Stacked Feature Clauses
+
+**Problem:** One sentence lists everything the thing does, joined with commas and "and": "X does A, has B, and C happens automatically." The last clause is usually a compressed fact with no actor and no detail ("wraca samo", "runs automatically", "just works"). It reads like a spec sheet. Either give the clause its own sentence with a concrete detail, or cut it if the reader does not need it.
+
+**Before (Polish):**
+> gatekeeper czyta kod z lokalnej kopii repo zamiast przez github api, ma 6 kont claude, a przerwane review wraca samo.
+
+**After:**
+> gatekeeper czyta kod z lokalnej kopii repo zamiast przez github api i ma 6 kont claude.
+
+### 35. Calques and Translated Register
+
+**Problem:** The text is grammatical, but it is English thought in another language's words: literal translations of English idioms, English word order, and a formal written register where a native speaker would use the spoken one. In a Slack post a Polish engineer writes "przy okazji ogarnęliśmy stabilność", not "popracowaliśmy też nad stabilnością", and "na review nie czeka się dłużej", not "review nie trwa dłużej". Read each sentence and ask whether a native speaker in this channel would say it out loud. If not, say it the way they would.
+
+**Before (Polish):**
+> wyniki są mega satysfakcjonujące. review nie trwa dłużej, bo neon pracuje równolegle z opusem.
+
+**After:**
+> wyniki wyszły naprawdę super. na review nie czeka się dłużej, bo neon leci równolegle z opusem.
+
+### 36. Explaining the Mechanism Instead of the Effect
+
+**Problem:** The text narrates how the system works internally (retries, queues, fallbacks) in a post whose readers only care what changed for them. Keep the internals that explain a number the reader sees; drop the rest.
+
+**Before (Polish):**
+> przerwane review wraca samo po 5 minutach, do 3 razy.
+
+**After:**
+> (cut: the reader already sees "0 failures on the GitHub limit", which is the effect)
+
+
 ## DETECTION GUIDANCE
 
 ### What NOT to flag (false positives)
@@ -552,12 +590,13 @@ When you see these, lean toward leaving the prose alone — they are evidence of
 
 ## Process and Output
 
-1. Read the input carefully and identify every instance of the patterns above.
+1. Read the input carefully and identify every instance of the patterns above, including NON-ENGLISH TEXT when the text is not in English.
 2. Write a **draft rewrite**. Check that it reads naturally aloud, varies sentence length, prefers specific details and simple constructions (is/are/has), and keeps the appropriate register.
 3. Ask: **"What makes the below so obviously AI generated?"** Answer briefly with any remaining tells.
-4. Revise into a **final rewrite** that addresses them and contains no em or en dashes (see §14).
+4. Get an **independent rewrite from a different model**. The model that wrote or already edited the text is blind to its own habits, so its self-audit in step 3 misses the tells it produces. Send the step 3 text to another model with a short brief: rewrite it so a native speaker of the text's language would write it in this channel and register; keep every fact, number, name and link exactly; follow the formatting rules (casing, no dashes, lists, length); return only the text. Use what the environment has, in this order: another vendor's model through an API key the user has set up (for example OpenRouter or a LiteLLM gateway, read from the environment or a secret store, never printed), otherwise a subagent on a different model than yours. Skip this step only for short texts (a sentence or two) or when no other model is reachable, and say that you skipped it.
+5. Merge into a **final rewrite**: take the other model's phrasing where it sounds more natural, check every fact, number and link against the original, and keep the formatting rules. The final rewrite contains no em or en dashes (see §14).
 
-Deliver the draft, the brief "still-AI" bullets, the final rewrite, and (optionally) a short summary of changes.
+Deliver the draft, the brief "still-AI" bullets, which model gave the independent rewrite (or why it was skipped), the final rewrite, and (optionally) a short summary of changes.
 
 
 ## Full Example
